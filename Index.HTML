@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KING HABSYI NEXUE IDE v2.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+/* ================= Reset & Base ================= */
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+:root {
+    --bg-main: #030308;
+    --bg-panel: #0a0a12;
+    --bg-editor: #05050b;
+    --border-purple: rgba(139, 92, 246, 0.25);
+    --text-primary: #f1f5f9;
+    --text-secondary: #cbd5e1;
+    --text-muted: #5b6386;
+    --accent-purple: #a78bfa;
+    --accent-purple-dark: #6d28d9;
+    --accent-pink: #f472b6;
+    --accent-cyan: #22d3ee;
+    --accent-green: #34d399;
+    --accent-red: #fb7185;
+    --accent-yellow: #fbbf24;
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-mono: 'Fira Code', 'Courier New', monospace;
+}
+
+body{
+    background: var(--bg-main);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    color: var(--text-primary);
+    overflow: hidden;
+    position: relative;
+}
+
+/* Ambient glow + subtle circuit trace signature behind the whole app */
+body::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+        radial-gradient(circle at 12% 10%, rgba(139, 92, 246, 0.14) 0%, transparent 28%),
+        radial-gradient(circle at 90% 88%, rgba(244, 114, 182, 0.09) 0%, transparent 30%),
+        radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.05) 0%, transparent 45%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.circuit-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0.35;
+    pointer-events: none;
+    mix-blend-mode: screen;
+}
+
+/* ================= Scrollbar ================= */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-main); }
+::-webkit-scrollbar-thumb {
+    background: #1e1e2e;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.05);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent-purple); }
+
+/* ================= Topbar ================= */
+.topbar{
+    height: 70px;
+    background: rgba(9, 9, 15, 0.85);
+    backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border-purple);
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.7);
+    z-index: 10;
+    position: relative;
+}
+
+.logo-wrap { display: flex; flex-direction: column; gap: 3px; }
+
+.logo{
+    font-family: var(--font-display);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    background: linear-gradient(135deg, #c084fc 0%, var(--accent-pink) 55%, var(--accent-cyan) 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    animation: shimmerText 6s linear infinite;
+}
+
+@keyframes shimmerText {
+    0% { background-position: 0% center; }
+    100% { background-position: 200% center; }
+}
+
+.logo-underline {
+    height: 2px;
+    width: 64px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--accent-purple), var(--accent-pink), var(--accent-cyan));
+    background-size: 200% auto;
+    animation: shimmerText 4s linear infinite;
+}
+
+.tagline {
+    font-size: 10.5px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-top: 1px;
+}
+
+.btn-group { display: flex; gap: 12px; }
+
+button{
+    font-family: var(--font-display);
+    border: none;
+    padding: 10px 20px;
+    border-radius: 9px;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    position: relative;
+    overflow: hidden;
+}
+
+button .kbd {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    opacity: 0.6;
+    font-weight: 400;
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 1px 5px;
+    border-radius: 4px;
+}
+
+.btn-run {
+    background: linear-gradient(135deg, #8b5cf6 0%, #4c1d95 100%);
+    border: 1px solid rgba(167, 139, 250, 0.35);
+}
+.btn-run::after{
+    content:'';
+    position:absolute; inset:0;
+    background: linear-gradient(120deg, transparent, rgba(255,255,255,0.25), transparent);
+    transform: translateX(-120%);
+    transition: transform 0.6s ease;
+}
+.btn-run:hover::after{ transform: translateX(120%); }
+.btn-run:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 22px rgba(139, 92, 246, 0.55);
+}
+
+.btn-clear {
+    background: rgba(30, 30, 46, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f1f5f9;
+}
+.btn-clear:hover {
+    background: #ef4444;
+    border-color: #ef4444;
+    box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+    transform: translateY(-2px);
+}
+
+.btn-save {
+    background: rgba(30, 30, 46, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--accent-yellow);
+}
+.btn-save:hover {
+    background: var(--accent-yellow);
+    color: #0d0d14;
+    border-color: var(--accent-yellow);
+    box-shadow: 0 0 15px rgba(251, 191, 36, 0.4);
+    transform: translateY(-2px);
+}
+
+.btn-download {
+    background: rgba(30, 30, 46, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--accent-cyan);
+}
+.btn-download:hover {
+    background: var(--accent-cyan);
+    color: #0d0d14;
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 15px rgba(34, 211, 238, 0.4);
+    transform: translateY(-2px);
+}
+
+button:active { transform: translateY(0); }
+
+/* ================= Main Workspace ================= */
+.main{ flex: 1; display: flex; position: relative; z-index: 1; min-height: 0; }
+
+.editor{
+    flex: 1.4;
+    background: var(--bg-editor);
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid rgba(139, 92, 246, 0.15);
+    min-width: 0;
+}
+
+.editor-header, .output-title {
+    font-family: var(--font-display);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+}
+
+.file-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(139, 92, 246, 0.1);
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    padding: 6px 12px;
+    border-radius: 7px 7px 0 0;
+    color: var(--accent-purple);
+}
+.file-tab .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-cyan); box-shadow: 0 0 6px var(--accent-cyan); }
+
+/* Editor Container & Line Numbers */
+.editor-container {
+    display: flex;
+    flex: 1;
+    position: relative;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.3);
+    overflow: hidden;
+    transition: border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+.editor-container:focus-within {
+    border-color: rgba(139, 92, 246, 0.55);
+    box-shadow: 0 0 24px rgba(139, 92, 246, 0.18);
+}
+
+.line-numbers {
+    width: 48px;
+    padding: 16px 0;
+    text-align: right;
+    padding-right: 12px;
+    background: rgba(0, 0, 0, 0.4);
+    color: #3b4260;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+    user-select: none;
+    border-right: 1px solid rgba(255,255,255,0.03);
+}
+
+textarea{
+    flex: 1;
+    background: transparent;
+    color: #a7f3d0;
+    border: none;
+    padding: 16px;
+    outline: none;
+    resize: none;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.7;
+    caret-color: var(--accent-purple);
+    tab-size: 2;
+}
+
+.editor-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    padding: 0 4px;
+}
+.editor-stats span { display: flex; align-items: center; gap: 5px; }
+
+/* ================= Output Panel ================= */
+.output{
+    width: 36%;
+    background: rgba(4, 4, 8, 0.8);
+    padding: 18px 20px;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    backdrop-filter: blur(10px);
+    min-width: 280px;
+}
+
+.output-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    padding-bottom: 10px;
+}
+
+.output-meta { display: flex; align-items: center; gap: 10px; }
+
+.exec-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.04);
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.06);
+}
+
+.status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #334155;
+    transition: all 0.3s ease;
+}
+.status-dot.active-success { background: var(--accent-green); box-shadow: 0 0 12px var(--accent-green); }
+.status-dot.active-error { background: var(--accent-red); box-shadow: 0 0 12px var(--accent-red); }
+.status-dot.running {
+    background: var(--accent-cyan);
+    box-shadow: 0 0 12px var(--accent-cyan);
+    animation: pulseDot 0.8s ease-in-out infinite;
+}
+@keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+}
+
+pre{
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #cbd5e1;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    flex: 1;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.45);
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.log-line { display: block; margin-bottom: 4px; }
+.log-log { color: #cbd5e1; }
+.log-warn { color: var(--accent-yellow); }
+.log-error { color: var(--accent-red); }
+.log-prefix { opacity: 0.55; margin-right: 6px; }
+
+.empty-state { color: var(--text-muted); }
+
+/* ================= Toast ================= */
+.toast {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: white;
+    padding: 13px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    font-family: var(--font-display);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.55);
+    transform: translateY(-100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* ================= Footer ================= */
+.footer-info {
+    padding: 10px 30px;
+    background: #030307;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: center;
+    position: relative;
+    z-index: 1;
+}
+.footer-info .kbd {
+    font-family: var(--font-mono);
+    border: 1px solid rgba(255,255,255,0.15);
+    padding: 1px 6px;
+    border-radius: 4px;
+    margin: 0 2px;
+}
+
+/* ================= Responsive ================= */
+@media (max-width: 900px) {
+    .main { flex-direction: column; }
+    .output { width: 100%; height: 42%; }
+    .editor { border-right: none; border-bottom: 1px solid var(--border-purple); }
+    .topbar { flex-wrap: wrap; height: auto; padding: 14px 18px; gap: 12px; }
+    .btn-group { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+
+<svg class="circuit-bg" viewBox="0 0 1200 800" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="cGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8b5cf6"/>
+      <stop offset="100%" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#cGrad)" stroke-width="1" fill="none" opacity="0.5">
+    <path d="M0 120 H200 V60 H480 V200 H700"/>
+    <path d="M1200 640 H980 V720 H700 V560 H520"/>
+    <path d="M60 800 V620 H300 V500"/>
+    <path d="M1140 0 V160 H900 V320"/>
+  </g>
+  <g fill="#22d3ee" opacity="0.7">
+    <circle cx="200" cy="120" r="3"/>
+    <circle cx="480" cy="60" r="3"/>
+    <circle cx="980" cy="640" r="3"/>
+    <circle cx="300" cy="620" r="3"/>
+    <circle cx="900" cy="160" r="3"/>
+  </g>
+</svg>
+
+<div id="toast" class="toast">💾 Kode berhasil disimpan!</div>
+
+<div class="topbar">
+    <div class="logo-wrap">
+        <div class="logo">🚀 KING HABSYI NEXUE IDE</div>
+        <div class="logo-underline"></div>
+        <div class="tagline">JavaScript Playground • v2.1</div>
+    </div>
+    <div class="btn-group">
+        <button class="btn-save" onclick="saveCode()">💾 Simpan</button>
+        <button class="btn-download" onclick="downloadCode()">⬇ Unduh</button>
+        <button class="btn-clear" onclick="clearOutput()">🗑️ Clear</button>
+        <button class="btn-run" onclick="runCode()">▶ Run Code <span class="kbd">Ctrl+Enter</span></button>
+    </div>
+</div>
+
+<div class="main">
+    <div class="editor">
+        <div class="editor-header">
+            <span class="file-tab"><span class="dot"></span>📄 index.js</span>
+        </div>
+        <div class="editor-container">
+            <div class="line-numbers" id="lineNumbers">1</div>
+            <textarea id="code" spellcheck="false" oninput="updateLineNumbers(); updateStats();" onscroll="syncScroll()" onclick="updateStats()" onkeyup="updateStats()">// Selamat datang di Nexue IDE v2.1! ✨
+console.log("Halo Dunia yang Lebih Indah! 🎉");
+console.warn("Ini contoh pesan warning");
+
+const user = {
+  nama: "King Habsyi",
+  status: "Developer",
+  proyek: "Nexue IDE",
+  fitur: "Tampilan responsif & Line Numbers!"
+};
+
+console.log("📋 Data Pengguna:");
+console.table(user);
+
+console.log("✅ Kode berjalan dengan sukses!");</textarea>
+        </div>
+        <div class="editor-stats">
+            <span id="statLines">📏 1 baris</span>
+            <span id="statChars">🔤 0 karakter</span>
+            <span id="statCursor">📍 Ln 1, Col 1</span>
+        </div>
+    </div>
+
+    <div class="output">
+        <div class="output-header">
+            <div class="output-title">⚡ Terminal Output</div>
+            <div class="output-meta">
+                <span id="execTime" class="exec-time" style="display:none;"></span>
+                <div id="status" class="status-dot"></div>
+            </div>
+        </div>
+        <pre id="result"><span class="empty-state">Klik "Run Code" atau tekan Ctrl+Enter untuk mengeksekusi...</span></pre>
+    </div>
+</div>
+
+<div class="footer-info">
+    💡 Nexue IDE v2.1 • Dibuat dengan ❤️ oleh King Habsyi • Shortcut: <span class="kbd">Ctrl</span>+<span class="kbd">Enter</span> untuk menjalankan kode.
+</div>
+
+<script>
+const codeArea = document.getElementById("code");
+const lineNumbers = document.getElementById("lineNumbers");
+
+// In-memory "storage" (pengganti localStorage agar kompatibel di semua tempat kode ini dijalankan)
+let memoryStore = null;
+
+function updateLineNumbers() {
+    const lines = codeArea.value.split('\n');
+    let numberHtml = '';
+    for (let i = 1; i <= lines.length; i++) {
+        numberHtml += i + '<br>';
+    }
+    lineNumbers.innerHTML = numberHtml;
+}
+
+function syncScroll() {
+    lineNumbers.scrollTop = codeArea.scrollTop;
+}
+
+function updateStats() {
+    const value = codeArea.value;
+    const lines = value.split('\n');
+    document.getElementById('statLines').textContent = `📏 ${lines.length} baris`;
+    document.getElementById('statChars').textContent = `🔤 ${value.length} karakter`;
+
+    const upToCursor = value.substring(0, codeArea.selectionStart);
+    const cursorLines = upToCursor.split('\n');
+    const line = cursorLines.length;
+    const col = cursorLines[cursorLines.length - 1].length + 1;
+    document.getElementById('statCursor').textContent = `📍 Ln ${line}, Col ${col}`;
+}
+
+function showToast(message) {
+    const toast = document.getElementById("toast");
+    toast.innerHTML = message;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 2200);
+}
+
+function saveCode() {
+    memoryStore = codeArea.value;
+    showToast('💾 Kode berhasil disimpan untuk sesi ini!');
+}
+
+function downloadCode() {
+    const blob = new Blob([codeArea.value], { type: 'text/javascript' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'index.js';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('⬇ File index.js diunduh!');
+}
+
+window.addEventListener('load', () => {
+    if (memoryStore) codeArea.value = memoryStore;
+    updateLineNumbers();
+    updateStats();
+});
+
+function runCode(){
+    const code = codeArea.value;
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+    const execTimeEl = document.getElementById("execTime");
+    let logs = [];
+
+    const oldLog = console.log;
+    const oldWarn = console.warn;
+    const oldError = console.error;
+    const oldTable = console.table;
+
+    status.className = "status-dot running";
+    execTimeEl.style.display = "none";
+
+    const formatArgs = (args) => args.map(arg => {
+        if (typeof arg === 'object' && arg !== null) {
+            try { return JSON.stringify(arg, null, 2); } catch(e) { return String(arg); }
+        }
+        return String(arg);
+    }).join(" ");
+
+    console.log = (...args) => logs.push({ type: 'log', text: formatArgs(args) });
+    console.warn = (...args) => logs.push({ type: 'warn', text: formatArgs(args) });
+    console.error = (...args) => logs.push({ type: 'error', text: formatArgs(args) });
+
+    console.table = (data) => {
+        if (typeof data === 'object' && data !== null) {
+            let tbl = [];
+            tbl.push("┌" + "─".repeat(34) + "┐");
+            tbl.push(`│ ${"KUNCI".padEnd(12)} │ ${"NILAI".padEnd(17)} │`);
+            tbl.push("├" + "─".repeat(34) + "┤");
+            for (const [key, value] of Object.entries(data)) {
+                tbl.push(`│ ${key.toString().substring(0,12).padEnd(12)} │ ${String(value).substring(0,17).padEnd(17)} │`);
+            }
+            tbl.push("└" + "─".repeat(34) + "┘");
+            logs.push({ type: 'log', text: tbl.join("\n") });
+        }
+    };
+
+    const start = performance.now();
+
+    // Sedikit delay agar status "running" terlihat sebelum hasil muncul
+    setTimeout(() => {
+        try {
+            eval(code);
+            const duration = (performance.now() - start).toFixed(1);
+            status.className = "status-dot active-success";
+            execTimeEl.textContent = `⏱ ${duration}ms`;
+            execTimeEl.style.display = "inline-block";
+
+            if (logs.length === 0) {
+                result.innerHTML = '<span class="empty-state">🔥 Kode sukses dijalankan tanpa output log.</span>';
+            } else {
+                result.innerHTML = logs.map(l => {
+                    const cls = l.type === 'warn' ? 'log-warn' : l.type === 'error' ? 'log-error' : 'log-log';
+                    const prefix = l.type === 'warn' ? '⚠' : l.type === 'error' ? '✖' : '›';
+                    return `<span class="log-line ${cls}"><span class="log-prefix">${prefix}</span>${escapeHtml(l.text)}</span>`;
+                }).join('');
+            }
+        } catch(err) {
+            const duration = (performance.now() - start).toFixed(1);
+            status.className = "status-dot active-error";
+            execTimeEl.textContent = `⏱ ${duration}ms`;
+            execTimeEl.style.display = "inline-block";
+            result.innerHTML = `<span class="log-line log-error"><span class="log-prefix">✖</span>Error: ${escapeHtml(err.name)}</span><span class="log-line log-error">💬 Pesan: ${escapeHtml(err.message)}</span>`;
+        } finally {
+            console.log = oldLog;
+            console.warn = oldWarn;
+            console.error = oldError;
+            console.table = oldTable;
+        }
+    }, 150);
+}
+
+function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+}
+
+function clearOutput() {
+    const result = document.getElementById("result");
+    const status = document.getElementById("status");
+    const execTimeEl = document.getElementById("execTime");
+    status.className = "status-dot";
+    execTimeEl.style.display = "none";
+    result.innerHTML = '<span class="empty-state">Terminal dibersihkan. Siap mengeksekusi kode baru...</span>';
+}
+
+codeArea.addEventListener('keydown', (e) => {
+    if(e.ctrlKey && e.key === 'Enter') {
+        e.preventDefault();
+        runCode();
+    }
+});
+</script>
+
+</body>
+</html>
